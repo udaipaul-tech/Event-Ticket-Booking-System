@@ -1,0 +1,47 @@
+// Prisma schema for Event Ticket Booking System
+// Database: SQLite (file-based persistent storage)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  name      String
+  password  String
+  role      String    @default("user") // "user" | "admin"
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+}
+
+model Event {
+  id             Int       @id @default(autoincrement())
+  eventCode      String    @unique
+  name           String
+  venue          String
+  category       String    // concert | conference | sports | theatre
+  dateTime       DateTime
+  ticketPrice    Float
+  seatsAvailable Int
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  bookings       Booking[]
+}
+
+model Booking {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  eventId     Int
+  tickets     Int
+  totalPrice  Float
+  bookedAt    DateTime @default(now())
+  status      String   @default("confirmed") // "confirmed" | "cancelled"
+  user        User     @relation(fields: [userId], references: [id])
+  event       Event    @relation(fields: [eventId], references: [id])
+}
