@@ -78,11 +78,12 @@ export async function createEvent(input: CreateEventInput) {
 }
 
 /**
- * Returns all upcoming events (dateTime >= now), sorted by date ascending.
+ * Returns events sorted by date ascending.
+ * @param all - if true, returns ALL events including past ones (for admin use)
  */
-export async function getAllEvents() {
+export async function getAllEvents(all = false) {
   return prisma.event.findMany({
-    where: { dateTime: { gte: new Date() } },
+    where: all ? undefined : { dateTime: { gte: new Date() } },
     orderBy: { dateTime: 'asc' },
   });
 }

@@ -1,0 +1,52 @@
+import { Router, type NextFunction, type Response } from 'express';
+import type { AuthenticatedRequest } from '../middleware/authMiddleware';
+import { BookingService } from '../services/bookingService';
+import { AppError } from '../types/domain';
+
+function parseBookingId(rawId: string | string[]): number {
+  const value = Array.isArray(rawId) ? rawId[0] : rawId;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id < 1) {
+    throw new AppError('Invalid booking ID.', 400);
+  }
+  return id;
+}
+
+export function createBookingRouter(
+  bookingService: BookingService,
+  authenticate: (req: AuthenticatedRequest, res: Response, next: NextFunction) => void
+): Router {
+  const router = Router();
+
+  router.use(authenticate);
+
+  router.get('/me', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required.', 401);
+      }
+      const bookings = bookingService.getUserBookings(req.user.id);
+      res.status(200).json({ bookings });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/:id/cancel', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required.', 401);
+      }
+      const bookingId = parseBookingId(req.params.id);
+      const result = bookingService.cancelBooking({
+        bookingId,
+        userId: req.user.id,
+      });
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  return router;
+}

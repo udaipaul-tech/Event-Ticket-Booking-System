@@ -28,10 +28,12 @@ export async function create(req: AuthRequest, res: Response, next: NextFunction
 
 /**
  * GET /api/events
+ * Accepts optional ?all=true (admin) to include past events.
  */
-export async function list(_req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+export async function list(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
-    const events = await getAllEvents();
+    const all = req.query.all === 'true' && req.user?.role === 'admin';
+    const events = await getAllEvents(all);
     res.status(200).json(events);
   } catch (err) {
     next(err);

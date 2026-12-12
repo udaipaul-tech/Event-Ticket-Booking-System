@@ -1,37 +1,15 @@
-# Dependencies
 node_modules/
-**/node_modules/
-
-# Build outputs
-dist/
 build/
-**/dist/
-
-# Environment files (never commit secrets)
-.env
-.env.local
-.env.production
-
-# Keep test env as it has no real secrets
-# .env.test  <-- intentionally NOT ignored
-
-# Databases (dev & test)
-backend/prisma/dev.db
-backend/prisma/dev.db-journal
-backend/prisma/test.db
-backend/prisma/test.db-journal
-
-# Logs
-*.log
-npm-debug.log*
-
-# OS
+dist/
+coverage/
 .DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-
-# TypeScript cache
-*.tsbuildinfo
+*.log
+.env*
+!.env.example
+data/
+*.db
+*.db-shm
+*.db-wal
+.aistudio/
+*.bundle
+public/assets/aistudio/
