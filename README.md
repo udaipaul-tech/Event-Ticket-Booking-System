@@ -112,23 +112,25 @@ Captured from the running application at `http://localhost:3000`.
 
 ## Uploading to GitHub & Assessment Submission
 
-The repository ignores `node_modules/`, build output, coverage, local databases, and environment files other than `.env.example`. The current branch is `master`; no Git remote is configured.
+The project has been pushed to [udaipaul-tech/Event-Ticket-Booking-System](https://github.com/udaipaul-tech/Event-Ticket-Booking-System) on the `master` branch. The repository ignores `node_modules/`, build output, coverage, local databases, and environment files other than `.env.example`.
 
-### Before Pushing to GitHub
+### Submission Checklist
 1. **Verify Type-Check, Build & Tests**:
    ```bash
-   npm run lint && npm run build && npm test
+   npm run lint
+   npm run build
+   npm test
    ```
-2. **Add complete AI chat histories to `prompts/`**:
-   - The two Gemini transcripts are archived in [`prompts/gemini-full-chat.txt`](./prompts/gemini-full-chat.txt) and [`prompts/gemini-session-2.txt`](./prompts/gemini-session-2.txt). The complete Copilot session history is still missing and must be added before submission. Kiro was not used for this assessment.
+2. **AI chat histories**:
+   - The two user-provided Gemini transcripts are archived in [`prompts/gemini-full-chat.txt`](./prompts/gemini-full-chat.txt) and [`prompts/gemini-session-2.txt`](./prompts/gemini-session-2.txt).
+   - The complete Copilot session history is not included. Since Copilot was also used, this transcript requirement remains incomplete; do not claim that every session history is present.
+   - Kiro was not used for this assessment.
    - Commit all files with accurate co-author trailers for the AI tools that contributed to that commit.
 3. **Screenshots**:
    - The event catalog and seating workflow screenshots are included under `docs/screenshots/`.
 
-### Push to GitHub
-Create a public GitHub repository, then connect it and push the current branch:
+To push future changes to the configured remote:
 ```bash
-git remote add origin https://github.com/<your-username>/<your-repository>.git
 git push -u origin HEAD
 ```
 
