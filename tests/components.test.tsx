@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import type { EventItem, UserProfile } from '../src/types/api';
 import { EventCard } from '../src/components/EventCard';
 import { SearchFilterBar } from '../src/components/SearchFilterBar';
@@ -272,6 +272,9 @@ describe('Frontend Component Contracts', () => {
     expect(screen.getByText('Orchestra Center')).toBeInTheDocument();
     expect(onBooked).toHaveBeenCalled();
 
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();

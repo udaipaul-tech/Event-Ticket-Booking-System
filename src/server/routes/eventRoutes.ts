@@ -24,10 +24,10 @@ export function createEventRouter(
   // All /api/events routes are protected
   router.use(authenticate);
 
-  router.get('/', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.get('/', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const includePast = req.query.includePast === 'true' && req.user?.role === 'admin';
-      const events = eventService.listEvents(includePast);
+      const events = await eventService.listEvents(includePast);
       res.status(200).json({ events });
     } catch (error) {
       next(error);
@@ -35,62 +35,65 @@ export function createEventRouter(
   });
 
   // Search must precede /:id route
-  router.get('/search', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.get('/search', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const includePast = req.query.includePast === 'true' && req.user?.role === 'admin';
-      const events = eventService.searchEvents(req.query as Record<string, unknown>, includePast);
+      const events = await eventService.searchEvents(
+        req.query as Record<string, unknown>,
+        includePast
+      );
       res.status(200).json({ events });
     } catch (error) {
       next(error);
     }
   });
 
-  router.get('/:id', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.get('/:id', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = parseEventId(req.params.id);
-      const event = eventService.getEventById(id);
+      const event = await eventService.getEventById(id);
       res.status(200).json({ event });
     } catch (error) {
       next(error);
     }
   });
 
-  router.post('/', requireAdmin, (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.post('/', requireAdmin, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const event = eventService.createEvent((req.body ?? {}) as Record<string, unknown>);
+      const event = await eventService.createEvent((req.body ?? {}) as Record<string, unknown>);
       res.status(201).json({ event });
     } catch (error) {
       next(error);
     }
   });
 
-  router.put('/:id', requireAdmin, (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.put('/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = parseEventId(req.params.id);
-      const event = eventService.updateEvent(id, (req.body ?? {}) as Record<string, unknown>);
+      const event = await eventService.updateEvent(id, (req.body ?? {}) as Record<string, unknown>);
       res.status(200).json({ event });
     } catch (error) {
       next(error);
     }
   });
 
-  router.delete('/:id', requireAdmin, (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.delete('/:id', requireAdmin, async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = parseEventId(req.params.id);
-      eventService.deleteEvent(id);
+      await eventService.deleteEvent(id);
       res.status(200).json({ message: 'Event deleted successfully.' });
     } catch (error) {
       next(error);
     }
   });
 
-  router.post('/:id/book', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.post('/:id/book', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
         throw new AppError('Authentication required.', 401);
       }
       const eventId = parseEventId(req.params.id);
-      const result = bookingService.bookTickets({
+      const result = await bookingService.bookTickets({
         userId: req.user.id,
         eventId,
         tickets: (req.body as { tickets?: unknown })?.tickets,
@@ -104,10 +107,10 @@ export function createEventRouter(
   router.post(
     '/:id/add-seats',
     requireAdmin,
-    (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
       try {
         const id = parseEventId(req.params.id);
-        const event = eventService.addSeats(id, (req.body as { seats?: unknown })?.seats);
+        const event = await eventService.addSeats(id, (req.body as { seats?: unknown })?.seats);
         res.status(200).json({ event });
       } catch (error) {
         next(error);

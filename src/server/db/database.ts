@@ -1,6 +1,8 @@
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
+import { getDemoEvents } from './demoEvents';
+import { adaptSqliteDatabase, type AppDatabase } from './sqlDatabase';
 
 export interface DatabaseOptions {
   seedDemoEvents?: boolean;
@@ -13,7 +15,7 @@ export interface DatabaseOptions {
 export function createDatabase(
   dbFilePath: string = path.resolve(process.cwd(), 'data', 'meridian.db'),
   options: DatabaseOptions = { seedDemoEvents: true }
-): Database.Database {
+): AppDatabase {
   const dir = path.dirname(dbFilePath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -29,7 +31,7 @@ export function createDatabase(
     seedInitialEvents(db);
   }
 
-  return db;
+  return adaptSqliteDatabase(db);
 }
 
 function initializeSchema(db: Database.Database): void {
@@ -77,106 +79,10 @@ function initializeSchema(db: Database.Database): void {
   `);
 }
 
-function futureIsoDate(daysFromNow: number, hourUtc: number): string {
-  const target = new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000);
-  target.setUTCHours(hourUtc, 0, 0, 0);
-  return target.toISOString();
-}
-
 function seedInitialEvents(db: Database.Database): void {
   const now = new Date().toISOString();
   const row = db.prepare('SELECT COUNT(*) as count FROM events').get() as { count: number };
-
-  const seedRows = [
-    [
-      'PHIL-2026',
-      'Nocturne for Brass & Acoustic Timber',
-      'Meridian Philharmonic Hall, Wing A',
-      'concert',
-      futureIsoDate(7, 19),
-      95.0,
-      140,
-      'An evening chamber symphony pairing contemporary brass arrangements with acoustic cello quartets in our flagship cedar concert hall.',
-      '/src/assets/images/hero_concert_hall_1797021987864.jpg',
-    ],
-    [
-      'JAZZ-104',
-      'Midnight Quintet: Blue Note Sessions',
-      'Vault Cabaret Stage, Downtown',
-      'concert',
-      futureIsoDate(11, 21),
-      68.0,
-      64,
-      'Intimate acoustic quartet featuring tenor saxophone, upright bass, and grand piano performing original compositions and post-bop classics.',
-      '/src/assets/images/event_jazz_symphony_1797021987577.jpg',
-    ],
-    [
-      'IDSE-2026',
-      'International Design & Software Craft Summit',
-      'Brutalist Forum Auditorium',
-      'conference',
-      futureIsoDate(16, 15),
-      240.0,
-      220,
-      'Two-day architectural systems, distributed engineering, and product typography symposium led by principal engineers and design directors.',
-      '/src/assets/images/event_tech_conference_1797021988382.jpg',
-    ],
-    [
-      'OPEN-902',
-      'Meridian Floodlight Tennis Invitational',
-      'Emerald Centre Court Stadium',
-      'sports',
-      futureIsoDate(22, 20),
-      135.0,
-      310,
-      'Quarterfinal and championship night session under floodlights featuring top-ranked singles contenders in a three-set exhibition.',
-      '/src/assets/images/event_championship_tennis_1797021987634.jpg',
-    ],
-    [
-      'THTR-411',
-      'The Glass Architecture — Act I & II',
-      'Blackbox Pavilion Stage',
-      'theatre',
-      futureIsoDate(29, 19),
-      82.0,
-      48,
-      'Contemporary three-act dramatic production exploring memory, brutalist form, and chiaroscuro stagecraft with live percussive score.',
-      '/src/assets/images/event_avant_theatre_1797021988926.jpg',
-    ],
-    [
-      'SYMP-308',
-      'Distributed Systems & Reliability Forum',
-      'Civic Science Lecture Hall',
-      'conference',
-      futureIsoDate(36, 14),
-      175.0,
-      18,
-      'Focused single-track engineering workshop covering deterministic testing, consensus protocols, and zero-downtime database migrations.',
-      '/src/assets/images/event_systems_forum_1797027652163.jpg',
-    ],
-    [
-      'CHAM-512',
-      'Vivaldi & Glass: Candlelight Strings',
-      'St. Jude Stone Cloister Theatre',
-      'theatre',
-      futureIsoDate(42, 20),
-      110.0,
-      72,
-      'An intimate evening recital by the Meridian String Quartet illuminated by candlelight inside the historic stone cloister.',
-      '/src/assets/images/event_chamber_strings_1797027654832.jpg',
-    ],
-    [
-      'HOOP-740',
-      'Meridian Arena Invitational Finals',
-      'Northgate Hardwood Arena',
-      'sports',
-      futureIsoDate(48, 19),
-      148.0,
-      165,
-      'Championship basketball showcase under arena spotlights featuring top regional contenders in a four-quarter title decider.',
-      '/src/assets/images/event_basketball_finals_1797027655322.jpg',
-    ],
-  ] as const;
+  const seedRows = getDemoEvents();
 
   const insertIgnoreStmt = db.prepare(`
     INSERT OR IGNORE INTO events (
@@ -187,7 +93,19 @@ function seedInitialEvents(db: Database.Database): void {
   if (row.count === 0) {
     const tx = db.transaction(() => {
       for (const item of seedRows) {
-        insertIgnoreStmt.run(...item, now, now);
+        insertIgnoreStmt.run(
+          item.eventCode,
+          item.name,
+          item.venue,
+          item.category,
+          item.dateTime,
+          item.ticketPrice,
+          item.seatsAvailable,
+          item.description,
+          item.imageUrl,
+          now,
+          now
+        );
       }
     });
     tx();
@@ -202,7 +120,19 @@ function seedInitialEvents(db: Database.Database): void {
   if (row.count <= 6) {
     const tx = db.transaction(() => {
       for (const item of seedRows.slice(6)) {
-        insertIgnoreStmt.run(...item, now, now);
+        insertIgnoreStmt.run(
+          item.eventCode,
+          item.name,
+          item.venue,
+          item.category,
+          item.dateTime,
+          item.ticketPrice,
+          item.seatsAvailable,
+          item.description,
+          item.imageUrl,
+          now,
+          now
+        );
       }
     });
     tx();

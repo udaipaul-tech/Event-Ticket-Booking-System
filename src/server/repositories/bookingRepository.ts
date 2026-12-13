@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { AppDatabase, SqlExecutor } from '../db/sqlDatabase';
 import {
   AppError,
   type BookingRecord,
@@ -73,11 +73,10 @@ function mapEventRow(row: RawEventRow): EventRecord {
 }
 
 export class BookingRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly db: AppDatabase) {}
 
-  findByUserId(userId: number): BookingWithEvent[] {
-    const rows = this.db
-      .prepare(
+  async findByUserId(userId: number): Promise<BookingWithEvent[]> {
+    const { rows } = await this.db.query<RawBookingJoinedRow>(
         `SELECT
           b.id,
           b.user_id,
@@ -96,9 +95,9 @@ export class BookingRepository {
         FROM bookings b
         INNER JOIN events e ON e.id = b.event_id
         WHERE b.user_id = ?
-        ORDER BY b.booked_at DESC, b.id DESC`
-      )
-      .all(userId) as RawBookingJoinedRow[];
+        ORDER BY b.booked_at DESC, b.id DESC`,
+      [userId]
+    );
 
     return rows.map((row) => ({
       ...mapBookingRow(row),
@@ -112,16 +111,18 @@ export class BookingRepository {
     }));
   }
 
-  bookTicketsAtomic(params: {
+  async bookTicketsAtomic(params: {
     userId: number;
     eventId: number;
     tickets: number;
     nowIso: string;
-  }): { booking: BookingRecord; event: EventRecord } {
-    const tx = this.db.transaction(() => {
-      const eventRow = this.db
-        .prepare('SELECT * FROM events WHERE id = ?')
-        .get(params.eventId) as RawEventRow | undefined;
+  }): Promise<{ booking: BookingRecord; event: EventRecord }> {
+    return this.db.transaction(async (tx: SqlExecutor) => {
+      const { rows: eventRows } = await tx.query<RawEventRow>(
+        'SELECT * FROM events WHERE id = ? FOR UPDATE',
+        [params.eventId]
+      );
+      const eventRow = eventRows[0];
 
       if (!eventRow) {
         throw new AppError('Event not found.', 404);
@@ -138,54 +139,58 @@ export class BookingRepository {
         );
       }
 
-      const updateResult = this.db
-        .prepare(
-          'UPDATE events SET seats_available = seats_available - ?, updated_at = ? WHERE id = ? AND seats_available >= ?'
-        )
-        .run(params.tickets, params.nowIso, params.eventId, params.tickets);
+      const { rows: updatedEventIds } = await tx.query<{ id: number }>(
+        'UPDATE events SET seats_available = seats_available - ?, updated_at = ? WHERE id = ? AND seats_available >= ? RETURNING id',
+        [params.tickets, params.nowIso, params.eventId, params.tickets]
+      );
 
-      if (updateResult.changes !== 1) {
+      if (updatedEventIds.length !== 1) {
         throw new AppError('Seat inventory changed during checkout. Please try again.', 409);
       }
 
       const totalPrice = Number((eventRow.ticket_price * params.tickets).toFixed(2));
-      const insertInfo = this.db
-        .prepare(
-          `INSERT INTO bookings (user_id, event_id, tickets, total_price, booked_at, status)
-           VALUES (?, ?, ?, ?, ?, 'confirmed')`
-        )
-        .run(params.userId, params.eventId, params.tickets, totalPrice, params.nowIso);
+      const { rows: bookingIds } = await tx.query<{ id: number }>(
+        `INSERT INTO bookings (user_id, event_id, tickets, total_price, booked_at, status)
+           VALUES (?, ?, ?, ?, ?, 'confirmed')
+           RETURNING id`,
+        [params.userId, params.eventId, params.tickets, totalPrice, params.nowIso]
+      );
 
-      const bookingRow = this.db
-        .prepare('SELECT * FROM bookings WHERE id = ?')
-        .get(Number(insertInfo.lastInsertRowid)) as RawBookingRow;
-      const updatedEventRow = this.db
-        .prepare('SELECT * FROM events WHERE id = ?')
-        .get(params.eventId) as RawEventRow;
+      const { rows: bookingRows } = await tx.query<RawBookingRow>(
+        'SELECT * FROM bookings WHERE id = ?',
+        [Number(bookingIds[0]?.id)]
+      );
+      const { rows: updatedEventRows } = await tx.query<RawEventRow>(
+        'SELECT * FROM events WHERE id = ?',
+        [params.eventId]
+      );
+      const bookingRow = bookingRows[0];
+      const updatedEventRow = updatedEventRows[0];
+      if (!bookingRow || !updatedEventRow) {
+        throw new Error('Failed to retrieve completed booking transaction.');
+      }
 
       return {
         booking: mapBookingRow(bookingRow),
         event: mapEventRow(updatedEventRow),
       };
     });
-
-    return tx();
   }
 
-  cancelBookingAtomic(params: {
+  async cancelBookingAtomic(params: {
     bookingId: number;
     userId: number;
     nowIso: string;
-  }): { booking: BookingRecord; event: EventRecord } {
-    const tx = this.db.transaction(() => {
-      const row = this.db
-        .prepare(
+  }): Promise<{ booking: BookingRecord; event: EventRecord }> {
+    return this.db.transaction(async (tx: SqlExecutor) => {
+      const { rows } = await tx.query<RawBookingRow & { event_date_time: string }>(
           `SELECT b.*, e.date_time AS event_date_time
            FROM bookings b
            INNER JOIN events e ON e.id = b.event_id
-           WHERE b.id = ?`
-        )
-        .get(params.bookingId) as (RawBookingRow & { event_date_time: string }) | undefined;
+           WHERE b.id = ?`,
+        [params.bookingId]
+      );
+      const row = rows[0];
 
       if (!row) {
         throw new AppError('Booking not found.', 404);
@@ -203,31 +208,38 @@ export class BookingRepository {
         throw new AppError('Cannot cancel a booking after the event has already started.', 400);
       }
 
-      const cancelResult = this.db
-        .prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed'")
-        .run(params.bookingId);
+      const { rows: cancelledIds } = await tx.query<{ id: number }>(
+        "UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'confirmed' RETURNING id",
+        [params.bookingId]
+      );
 
-      if (cancelResult.changes !== 1) {
+      if (cancelledIds.length !== 1) {
         throw new AppError('Booking could not be cancelled.', 409);
       }
 
-      this.db
-        .prepare('UPDATE events SET seats_available = seats_available + ?, updated_at = ? WHERE id = ?')
-        .run(row.tickets, params.nowIso, row.event_id);
+      await tx.query(
+        'UPDATE events SET seats_available = seats_available + ?, updated_at = ? WHERE id = ?',
+        [row.tickets, params.nowIso, row.event_id]
+      );
 
-      const updatedBooking = this.db
-        .prepare('SELECT * FROM bookings WHERE id = ?')
-        .get(params.bookingId) as RawBookingRow;
-      const updatedEvent = this.db
-        .prepare('SELECT * FROM events WHERE id = ?')
-        .get(row.event_id) as RawEventRow;
+      const { rows: updatedBookings } = await tx.query<RawBookingRow>(
+        'SELECT * FROM bookings WHERE id = ?',
+        [params.bookingId]
+      );
+      const { rows: updatedEvents } = await tx.query<RawEventRow>(
+        'SELECT * FROM events WHERE id = ?',
+        [row.event_id]
+      );
+      const updatedBooking = updatedBookings[0];
+      const updatedEvent = updatedEvents[0];
+      if (!updatedBooking || !updatedEvent) {
+        throw new Error('Failed to retrieve cancelled booking transaction.');
+      }
 
       return {
         booking: mapBookingRow(updatedBooking),
         event: mapEventRow(updatedEvent),
       };
     });
-
-    return tx();
   }
 }

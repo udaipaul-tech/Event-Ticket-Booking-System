@@ -20,25 +20,25 @@ export function createBookingRouter(
 
   router.use(authenticate);
 
-  router.get('/me', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.get('/me', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
         throw new AppError('Authentication required.', 401);
       }
-      const bookings = bookingService.getUserBookings(req.user.id);
+      const bookings = await bookingService.getUserBookings(req.user.id);
       res.status(200).json({ bookings });
     } catch (error) {
       next(error);
     }
   });
 
-  router.post('/:id/cancel', (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  router.post('/:id/cancel', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
         throw new AppError('Authentication required.', 401);
       }
       const bookingId = parseBookingId(req.params.id);
-      const result = bookingService.cancelBooking({
+      const result = await bookingService.cancelBooking({
         bookingId,
         userId: req.user.id,
       });

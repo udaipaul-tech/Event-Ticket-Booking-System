@@ -1,9 +1,9 @@
 # Test Suite & Coverage Execution Report
 
-- **Runner**: Vitest `v5.1.2` + Supertest (real isolated file-backed SQLite databases via `better-sqlite3`) + React Testing Library (`jsdom`)
+- **Runner**: Vitest `v5.1.2` + Supertest (isolated SQLite via `better-sqlite3` and PostgreSQL-compatible integration via PGlite) + React Testing Library (`jsdom`)
 - **Commands**: `npm test` / `npm run test:coverage`
-- **Status**: **All 6 Test Suites Passed (36 / 36 Tests Green)**
-- **Total Duration**: `6.13s` (with `v8` coverage instrumentation)
+- **Status**: **All 7 Test Suites Passed (38 / 38 Tests Green)**
+- **Total Duration**: `16.33s` (with `v8` coverage instrumentation)
 
 ---
 
@@ -13,11 +13,12 @@
 | --- | --- | --- | --- |
 | `tests/auth.test.ts` | Registration, Login, JWT Verification, Privilege Escalation Guard, Admin Code Guard, One-Time Admin Setup | 7 | 0 |
 | `tests/events.test.ts` | Protected Routes, Single-Event Lookup, Admin RBAC, Unique Event Codes, Upcoming Filter, Multi-Criteria Search, Seat Replenishment | 7 | 0 |
-| `tests/bookings.test.ts` | Atomic Ticket Booking, Price Snapshot, Ticket Count & Capacity Validation, Past Event Rejection, Ownership & Single Cancellation | 5 | 0 |
+| `tests/bookings.test.ts` | Atomic Ticket Booking, Price Snapshot, Ticket Count & Capacity Validation, Concurrent Final-Seat Booking, Past Event Rejection, Ownership & Single Cancellation | 6 | 0 |
 | `tests/edgeCases.test.ts` | Structured JSON 404, SQL LIKE Wildcard Escaping, Strict Numeric Type Checks, Malformed/Missing IDs | 4 | 0 |
 | `tests/securityAndDeletion.test.ts` | Confirmed-Booking Deletion Guard (`409`), Hardened HTTP Security Headers, Auth Rate Limiting (`429` + `Retry-After`) | 3 | 0 |
 | `tests/components.test.tsx` | React Component Contracts (`HeroSection`, `EventCard`, `SearchFilterBar`, `BookingModal`, `VenueSeatingPreview`, `TicketPassCard`, `ComparisonModal`, `MyBookingsView`, `AdminDeskView`) | 10 | 0 |
-| **Total** | **Full-Stack Backend REST API + Frontend Components** | **36** | **0** |
+| `tests/postgres.test.ts` | PostgreSQL schema initialization, case-insensitive unique event codes, booking/cancellation persistence, and one-seat concurrent booking contention (PGlite) | 1 | 0 |
+| **Total** | **Full-Stack Backend REST API + Frontend + PostgreSQL-compatible integration** | **38** | **0** |
 
 ---
 
@@ -25,14 +26,14 @@
 
 | Module Group | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- |
-| `src/server/routes` | `93.06%` | `59.37%` | `100.00%` | `93.06%` |
-| `src/server/repositories` | `89.47%` | `83.33%` | `93.54%` | `89.23%` |
-| `src/server/middleware` | `81.63%` | `60.00%` | `87.50%` | `82.97%` |
+| `src/server/routes` | `92.23%` | `59.37%` | `100.00%` | `92.23%` |
+| `src/server/repositories` | `88.88%` | `81.11%` | `93.54%` | `88.65%` |
+| `src/server/middleware` | `78.84%` | `60.00%` | `87.50%` | `80.00%` |
 | `src/server/services` | `76.05%` | `71.64%` | `96.42%` | `76.05%` |
 | `src/server` (`app.ts`) | `75.67%` | `36.36%` | `80.00%` | `75.67%` |
 | `src/components` | `62.38%` | `55.45%` | `51.39%` | `63.46%` |
 | `src/lib` | `49.54%` | `36.42%` | `47.82%` | `53.07%` |
-| **All Tracked Files** | **`67.97%`** | **`57.73%`** | **`62.84%`** | **`69.60%`** |
+| **All Tracked Files** | **`67.63%`** | **`57.53%`** | **`63.12%`** | **`69.15%`** |
 
 ---
 
@@ -59,6 +60,7 @@
 ### 3. Bookings & Cancellation Business Rules (`tests/bookings.test.ts`)
 - `✓` Books tickets, atomically decrements available seats, and captures `ticketPrice` snapshot at booking time
 - `✓` Rejects non-whole, zero, negative, or over-capacity ticket counts without modifying `seatsAvailable`
+- `✓` Allows only one of two concurrent customers to book the final seat without overselling inventory
 - `✓` Rejects booking tickets for an event whose date and time have passed
 - `✓` Allows only the booking owner to cancel (`403` for other users), restores seats, and prevents double cancellation (`400`)
 - `✓` Forbids cancelling a booking after the event has already started
@@ -85,3 +87,9 @@
 - `✓` Toggles inline digital pass stub and executes two-step booking cancellation in `MyBookingsView`
 - `✓` Surfaces `409 Conflict` deletion errors cleanly and verifies `+ Seats` replenishment in `AdminDeskView`
 - `✓` Preserves all 8 seeded artwork presets and validates event date/time inputs in `AdminDeskView`
+
+### 7. PostgreSQL-Compatible Persistence (`tests/postgres.test.ts`)
+- `✓` Initializes the PostgreSQL schema and demo catalog using PGlite
+- `✓` Rejects a case-insensitive duplicate event code
+- `✓` Persists a ticket booking and restores inventory on cancellation
+- `✓` Sends two booking requests for the final seat and allows only one to succeed

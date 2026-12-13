@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { AppDatabase } from '../db/sqlDatabase';
 import type { PublicUser, UserRecord, UserRole } from '../types/domain';
 
 interface RawUserRow {
@@ -32,41 +32,49 @@ export function toPublicUser(user: UserRecord): PublicUser {
 }
 
 export class UserRepository {
-  constructor(private readonly db: Database.Database) {}
+  constructor(private readonly db: AppDatabase) {}
 
-  findByEmail(email: string): UserRecord | null {
-    const row = this.db
-      .prepare('SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ? COLLATE NOCASE')
-      .get(email.trim().toLowerCase()) as RawUserRow | undefined;
-
-    return row ? mapUserRow(row) : null;
-  }
-
-  findById(id: number): UserRecord | null {
-    const row = this.db
-      .prepare('SELECT id, name, email, password_hash, role, created_at FROM users WHERE id = ?')
-      .get(id) as RawUserRow | undefined;
+  async findByEmail(email: string): Promise<UserRecord | null> {
+    const { rows } = await this.db.query<RawUserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
+    const row = rows[0];
 
     return row ? mapUserRow(row) : null;
   }
 
-  countAdmins(): number {
-    const row = this.db
-      .prepare("SELECT COUNT(*) as count FROM users WHERE role = 'admin'")
-      .get() as { count: number };
-    return row.count;
+  async findById(id: number): Promise<UserRecord | null> {
+    const { rows } = await this.db.query<RawUserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE id = ?',
+      [id]
+    );
+    const row = rows[0];
+
+    return row ? mapUserRow(row) : null;
   }
 
-  create(params: { name: string; email: string; passwordHash: string; role: UserRole }): UserRecord {
+  async countAdmins(): Promise<number> {
+    const { rows } = await this.db.query<{ count: number | string }>(
+      "SELECT COUNT(*) as count FROM users WHERE role = 'admin'"
+    );
+    return Number(rows[0]?.count ?? 0);
+  }
+
+  async create(params: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: UserRole;
+  }): Promise<UserRecord> {
     const now = new Date().toISOString();
     const normalizedEmail = params.email.trim().toLowerCase();
-    const info = this.db
-      .prepare(
-        'INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)'
-      )
-      .run(params.name.trim(), normalizedEmail, params.passwordHash, params.role, now);
+    const { rows } = await this.db.query<{ id: number }>(
+      'INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id',
+      [params.name.trim(), normalizedEmail, params.passwordHash, params.role, now]
+    );
 
-    const created = this.findById(Number(info.lastInsertRowid));
+    const created = await this.findById(Number(rows[0]?.id));
     if (!created) {
       throw new Error('Failed to load newly created user');
     }

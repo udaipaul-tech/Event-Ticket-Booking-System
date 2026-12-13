@@ -4,15 +4,15 @@ import { AppError, type BookingRecord, type BookingWithEvent, type EventRecord }
 export class BookingService {
   constructor(private readonly bookingRepository: BookingRepository) {}
 
-  getUserBookings(userId: number): BookingWithEvent[] {
+  getUserBookings(userId: number): Promise<BookingWithEvent[]> {
     return this.bookingRepository.findByUserId(userId);
   }
 
-  bookTickets(params: {
+  async bookTickets(params: {
     userId: number;
     eventId: number;
     tickets: unknown;
-  }): { booking: BookingRecord; event: EventRecord } {
+  }): Promise<{ booking: BookingRecord; event: EventRecord }> {
     if (typeof params.tickets !== 'number' || !Number.isInteger(params.tickets) || params.tickets < 1) {
       throw new AppError('Number of tickets must be a whole number of at least 1.', 400);
     }
@@ -28,7 +28,7 @@ export class BookingService {
   cancelBooking(params: {
     bookingId: number;
     userId: number;
-  }): { booking: BookingRecord; event: EventRecord } {
+  }): Promise<{ booking: BookingRecord; event: EventRecord }> {
     return this.bookingRepository.cancelBookingAtomic({
       bookingId: params.bookingId,
       userId: params.userId,

@@ -1,5 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type Database from 'better-sqlite3';
+import type { AppDatabase } from './db/sqlDatabase';
 import { UserRepository } from './repositories/userRepository';
 import { EventRepository } from './repositories/eventRepository';
 import { BookingRepository } from './repositories/bookingRepository';
@@ -18,7 +18,7 @@ export interface AppConfig {
   authRateLimit?: RateLimitOptions;
 }
 
-export function createApp(db: Database.Database, config: AppConfig = {}) {
+export function createApp(db: AppDatabase, config: AppConfig = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
@@ -42,12 +42,12 @@ export function createApp(db: Database.Database, config: AppConfig = {}) {
   });
 
   // Read-only upcoming showcase for unauthenticated landing experience
-  app.get('/api/public/events', (req: Request, res: Response, next: NextFunction) => {
+  app.get('/api/public/events', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const hasFilters = Object.keys(req.query).length > 0;
       const events = hasFilters
-        ? eventService.searchEvents(req.query as Record<string, unknown>, false)
-        : eventService.listEvents(false);
+        ? await eventService.searchEvents(req.query as Record<string, unknown>, false)
+        : await eventService.listEvents(false);
       res.status(200).json({ events });
     } catch (error) {
       next(error);

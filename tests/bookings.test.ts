@@ -123,6 +123,34 @@ describe('Bookings & Cancellation Business Rules API', () => {
     expect(listRes.body.events[0].seatsAvailable).toBe(5);
   });
 
+  it('allows only one booking when concurrent requests compete for the final seat', async () => {
+    const event = await createTestEvent({ seatsAvailable: 1 });
+
+    const responses = await Promise.all([
+      request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 1 }),
+      request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set('Authorization', `Bearer ${userTwoToken}`)
+        .send({ tickets: 1 }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 400]);
+
+    const bookings = await Promise.all([
+      request(app).get('/api/bookings/me').set('Authorization', `Bearer ${userOneToken}`),
+      request(app).get('/api/bookings/me').set('Authorization', `Bearer ${userTwoToken}`),
+    ]);
+    expect(bookings.flatMap((response) => response.body.bookings)).toHaveLength(1);
+
+    const events = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${userOneToken}`);
+    expect(events.body.events[0].seatsAvailable).toBe(0);
+  });
+
   it('rejects booking tickets for an event whose date and time have passed', async () => {
     const pastEvent = await createTestEvent({
       eventCode: 'OLD-1',

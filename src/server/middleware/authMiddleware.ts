@@ -7,7 +7,11 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export function createAuthMiddleware(authService: AuthService) {
-  function authenticate(req: AuthenticatedRequest, _res: Response, next: NextFunction): void {
+  async function authenticate(
+    req: AuthenticatedRequest,
+    _res: Response,
+    next: NextFunction
+  ): Promise<void> {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) {
       next(new AppError('Authentication required. Missing Bearer token.', 401));
@@ -20,13 +24,20 @@ export function createAuthMiddleware(authService: AuthService) {
       return;
     }
 
+    let payload: ReturnType<AuthService['verifyToken']>;
     try {
-      const payload = authService.verifyToken(token);
-      const user = authService.getUserById(payload.sub);
+      payload = authService.verifyToken(token);
+    } catch (error) {
+      next(error);
+      return;
+    }
+
+    try {
+      const user = await authService.getUserById(payload.sub);
       req.user = user;
       next();
     } catch (error) {
-      next(error instanceof AppError ? error : new AppError('Invalid authentication token.', 401));
+      next(error instanceof AppError ? error : new AppError('Authentication service unavailable.', 500));
     }
   }
 

@@ -16,8 +16,8 @@ export class AuthService {
     this.jwtSecret = jwtSecret || process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
   }
 
-  hasAdminAccount(): boolean {
-    return this.userRepository.countAdmins() > 0;
+  async hasAdminAccount(): Promise<boolean> {
+    return (await this.userRepository.countAdmins()) > 0;
   }
 
   async register(input: {
@@ -28,7 +28,7 @@ export class AuthService {
   }): Promise<{ token: string; user: PublicUser }> {
     const { name, email, password } = this.validateRegistrationFields(input);
 
-    const existing = this.userRepository.findByEmail(email);
+    const existing = await this.userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('An account with this email already exists.', 409);
     }
@@ -55,7 +55,7 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const created = this.userRepository.create({ name, email, passwordHash, role });
+    const created = await this.userRepository.create({ name, email, passwordHash, role });
     const publicUser = toPublicUser(created);
     const token = this.signToken(publicUser);
 
@@ -67,19 +67,19 @@ export class AuthService {
     email?: unknown;
     password?: unknown;
   }): Promise<{ token: string; user: PublicUser }> {
-    if (this.hasAdminAccount()) {
+    if (await this.hasAdminAccount()) {
       throw new AppError('An administrator account has already been configured.', 403);
     }
 
     const { name, email, password } = this.validateRegistrationFields(input);
 
-    const existing = this.userRepository.findByEmail(email);
+    const existing = await this.userRepository.findByEmail(email);
     if (existing) {
       throw new AppError('An account with this email already exists.', 409);
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const created = this.userRepository.create({
+    const created = await this.userRepository.create({
       name,
       email,
       passwordHash,
@@ -103,7 +103,7 @@ export class AuthService {
       throw new AppError('Email and password are required.', 400);
     }
 
-    const user = this.userRepository.findByEmail(email);
+    const user = await this.userRepository.findByEmail(email);
     if (!user) {
       throw new AppError('Invalid email or password.', 401);
     }
@@ -118,8 +118,8 @@ export class AuthService {
     return { token, user: publicUser };
   }
 
-  getUserById(id: number): PublicUser {
-    const user = this.userRepository.findById(id);
+  async getUserById(id: number): Promise<PublicUser> {
+    const user = await this.userRepository.findById(id);
     if (!user) {
       throw new AppError('User not found.', 404);
     }

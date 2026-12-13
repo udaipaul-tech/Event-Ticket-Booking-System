@@ -22,22 +22,25 @@ function isSafeImageUrl(url: string): boolean {
 export class EventService {
   constructor(private readonly eventRepository: EventRepository) {}
 
-  listEvents(includePast = false): EventRecord[] {
+  async listEvents(includePast = false): Promise<EventRecord[]> {
     if (includePast) {
       return this.eventRepository.listAll();
     }
     return this.eventRepository.listUpcoming(new Date().toISOString());
   }
 
-  getEventById(id: number): EventRecord {
-    const event = this.eventRepository.findById(id);
+  async getEventById(id: number): Promise<EventRecord> {
+    const event = await this.eventRepository.findById(id);
     if (!event) {
       throw new AppError('Event not found.', 404);
     }
     return event;
   }
 
-  searchEvents(rawQuery: Record<string, unknown>, includePast = false): EventRecord[] {
+  async searchEvents(
+    rawQuery: Record<string, unknown>,
+    includePast = false
+  ): Promise<EventRecord[]> {
     const filters: EventSearchFilters = { includePast };
 
     if (typeof rawQuery.q === 'string' && rawQuery.q.trim() !== '') {
@@ -97,7 +100,7 @@ export class EventService {
     return this.eventRepository.search(filters, new Date().toISOString());
   }
 
-  createEvent(input: Record<string, unknown>): EventRecord {
+  async createEvent(input: Record<string, unknown>): Promise<EventRecord> {
     const eventCode = this.parseRequiredString(input.eventCode, 'Event code');
     const name = this.parseRequiredString(input.name, 'Event name');
     const venue = this.parseRequiredString(input.venue, 'Venue');
@@ -108,7 +111,7 @@ export class EventService {
     const description = typeof input.description === 'string' ? input.description.trim() : '';
     const imageUrl = this.parseOptionalImageUrl(input.imageUrl);
 
-    const existingWithCode = this.eventRepository.findByEventCode(eventCode);
+    const existingWithCode = await this.eventRepository.findByEventCode(eventCode);
     if (existingWithCode) {
       throw new AppError(`An event with event code "${eventCode}" already exists.`, 409);
     }
@@ -126,13 +129,13 @@ export class EventService {
     });
   }
 
-  updateEvent(id: number, input: Record<string, unknown>): EventRecord {
-    const existing = this.getEventById(id);
+  async updateEvent(id: number, input: Record<string, unknown>): Promise<EventRecord> {
+    const existing = await this.getEventById(id);
     const updateData: UpdateEventData = {};
 
     if (input.eventCode !== undefined) {
       const normalizedCode = this.parseRequiredString(input.eventCode, 'Event code');
-      const codeOwner = this.eventRepository.findByEventCode(normalizedCode);
+      const codeOwner = await this.eventRepository.findByEventCode(normalizedCode);
       if (codeOwner && codeOwner.id !== existing.id) {
         throw new AppError(`An event with event code "${normalizedCode}" already exists.`, 409);
       }
@@ -174,28 +177,28 @@ export class EventService {
       updateData.imageUrl = this.parseOptionalImageUrl(input.imageUrl);
     }
 
-    const updated = this.eventRepository.update(id, updateData);
+    const updated = await this.eventRepository.update(id, updateData);
     if (!updated) {
       throw new AppError('Event not found.', 404);
     }
     return updated;
   }
 
-  addSeats(id: number, seatsInput: unknown): EventRecord {
+  async addSeats(id: number, seatsInput: unknown): Promise<EventRecord> {
     if (typeof seatsInput !== 'number' || !Number.isInteger(seatsInput) || seatsInput < 1) {
       throw new AppError('Seats to add must be a whole number of at least 1.', 400);
     }
     const seats = seatsInput;
 
-    const updated = this.eventRepository.addSeats(id, seats);
+    const updated = await this.eventRepository.addSeats(id, seats);
     if (!updated) {
       throw new AppError('Event not found.', 404);
     }
     return updated;
   }
 
-  deleteEvent(id: number): void {
-    const outcome = this.eventRepository.deleteIfNoConfirmedBookings(id);
+  async deleteEvent(id: number): Promise<void> {
+    const outcome = await this.eventRepository.deleteIfNoConfirmedBookings(id);
     if (outcome === 'not_found') {
       throw new AppError('Event not found.', 404);
     }

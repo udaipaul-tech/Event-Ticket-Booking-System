@@ -8,8 +8,12 @@ export function createAuthRouter(
 ): Router {
   const router = Router();
 
-  router.get('/admin-status', (_req: Request, res: Response) => {
-    res.json({ hasAdmin: authService.hasAdminAccount() });
+  router.get('/admin-status', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json({ hasAdmin: await authService.hasAdminAccount() });
+    } catch (error) {
+      next(error);
+    }
   });
 
   router.post('/setup-admin', async (req: Request, res: Response, next: NextFunction) => {
