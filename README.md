@@ -23,7 +23,7 @@ A full-stack event ticket booking application built with TypeScript, Express, Re
 
 ### Requirements
 
-- Node.js 20.19+ or 22.12+
+- Node.js 22.x (22.12+)
 - npm
 
 ### Install and start
