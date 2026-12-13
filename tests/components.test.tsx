@@ -273,7 +273,9 @@ describe('Frontend Component Contracts', () => {
     expect(onBooked).toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   it('disables booking submission inside BookingModal when event is sold out', () => {
