@@ -1,6 +1,0 @@
-{
-  "name": "Meridian Box Office",
-  "description": "Curated cultural and live event ticket booking system with RESTful API, SQLite persistence, and real-time seat management.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
