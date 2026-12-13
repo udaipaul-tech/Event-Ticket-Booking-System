@@ -12,7 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "node -e \"const fs=require('node:fs'); for (const path of ['dist','local-server.js']) fs.rmSync(path,{recursive:true,force:true})\"",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck --esModuleInterop api/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

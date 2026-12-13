@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
-import { AuthService } from '../services/authService';
-import { AppError, type PublicUser } from '../types/domain';
+import { AuthService } from '../services/authService.js';
+import { AppError, type PublicUser } from '../types/domain.js';
 
 export interface AuthenticatedRequest extends Request {
   user?: PublicUser;

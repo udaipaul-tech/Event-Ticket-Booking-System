@@ -1,8 +1,8 @@
 import { Router, type NextFunction, type Response } from 'express';
-import type { AuthenticatedRequest } from '../middleware/authMiddleware';
-import { EventService } from '../services/eventService';
-import { BookingService } from '../services/bookingService';
-import { AppError } from '../types/domain';
+import type { AuthenticatedRequest } from '../middleware/authMiddleware.js';
+import { EventService } from '../services/eventService.js';
+import { BookingService } from '../services/bookingService.js';
+import { AppError } from '../types/domain.js';
 
 function parseEventId(rawId: string | string[]): number {
   const value = Array.isArray(rawId) ? rawId[0] : rawId;

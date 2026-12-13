@@ -1,4 +1,4 @@
-import type { AppDatabase, SqlExecutor } from '../db/sqlDatabase';
+import type { AppDatabase, SqlExecutor } from '../db/sqlDatabase.js';
 import {
   AppError,
   type BookingRecord,
@@ -6,7 +6,7 @@ import {
   type BookingWithEvent,
   type EventCategory,
   type EventRecord,
-} from '../types/domain';
+} from '../types/domain.js';
 
 interface RawBookingRow {
   id: number;

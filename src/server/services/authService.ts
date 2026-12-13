@@ -1,8 +1,8 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { UserRepository, toPublicUser } from '../repositories/userRepository';
-import { AppError, type AuthTokenPayload, type PublicUser, type UserRole } from '../types/domain';
+import { UserRepository, toPublicUser } from '../repositories/userRepository.js';
+import { AppError, type AuthTokenPayload, type PublicUser, type UserRole } from '../types/domain.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

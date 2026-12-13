@@ -1,17 +1,17 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type { AppDatabase } from './db/sqlDatabase';
-import { UserRepository } from './repositories/userRepository';
-import { EventRepository } from './repositories/eventRepository';
-import { BookingRepository } from './repositories/bookingRepository';
-import { AuthService } from './services/authService';
-import { EventService } from './services/eventService';
-import { BookingService } from './services/bookingService';
-import { createAuthMiddleware } from './middleware/authMiddleware';
-import { createRateLimiter, securityHeaders, type RateLimitOptions } from './middleware/securityMiddleware';
-import { createAuthRouter } from './routes/authRoutes';
-import { createEventRouter } from './routes/eventRoutes';
-import { createBookingRouter } from './routes/bookingRoutes';
-import { AppError } from './types/domain';
+import type { AppDatabase } from './db/sqlDatabase.js';
+import { UserRepository } from './repositories/userRepository.js';
+import { EventRepository } from './repositories/eventRepository.js';
+import { BookingRepository } from './repositories/bookingRepository.js';
+import { AuthService } from './services/authService.js';
+import { EventService } from './services/eventService.js';
+import { BookingService } from './services/bookingService.js';
+import { createAuthMiddleware } from './middleware/authMiddleware.js';
+import { createRateLimiter, securityHeaders, type RateLimitOptions } from './middleware/securityMiddleware.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { createEventRouter } from './routes/eventRoutes.js';
+import { createBookingRouter } from './routes/bookingRoutes.js';
+import { AppError } from './types/domain.js';
 
 export interface AppConfig {
   jwtSecret?: string;

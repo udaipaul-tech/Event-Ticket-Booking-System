@@ -1,4 +1,4 @@
-import type { EventCategory } from '../types/domain';
+import type { EventCategory } from '../types/domain.js';
 
 export interface DemoEvent {
   eventCode: string;

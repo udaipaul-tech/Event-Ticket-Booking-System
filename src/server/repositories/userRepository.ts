@@ -1,5 +1,5 @@
-import type { AppDatabase } from '../db/sqlDatabase';
-import type { PublicUser, UserRecord, UserRole } from '../types/domain';
+import type { AppDatabase } from '../db/sqlDatabase.js';
+import type { PublicUser, UserRecord, UserRole } from '../types/domain.js';
 
 interface RawUserRow {
   id: number;

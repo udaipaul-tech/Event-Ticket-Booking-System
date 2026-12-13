@@ -2,8 +2,8 @@ import {
   EventRepository,
   type EventSearchFilters,
   type UpdateEventData,
-} from '../repositories/eventRepository';
-import { AppError, type EventCategory, type EventRecord } from '../types/domain';
+} from '../repositories/eventRepository.js';
+import { AppError, type EventCategory, type EventRecord } from '../types/domain.js';
 
 const VALID_CATEGORIES: readonly EventCategory[] = ['concert', 'conference', 'sports', 'theatre'];
 

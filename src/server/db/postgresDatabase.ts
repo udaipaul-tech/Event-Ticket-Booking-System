@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from '@neondatabase/serverless';
-import { getDemoEvents } from './demoEvents';
-import type { AppDatabase, SqlExecutor, SqlQueryResult } from './sqlDatabase';
+import { getDemoEvents } from './demoEvents.js';
+import type { AppDatabase, SqlExecutor, SqlQueryResult } from './sqlDatabase.js';
 
 type PgConnection = Pool | PoolClient;
 

@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import type { AuthenticatedRequest } from '../middleware/authMiddleware';
-import { AuthService } from '../services/authService';
+import type { AuthenticatedRequest } from '../middleware/authMiddleware.js';
+import { AuthService } from '../services/authService.js';
 
 export function createAuthRouter(
   authService: AuthService,

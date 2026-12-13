@@ -1,5 +1,5 @@
-import { BookingRepository } from '../repositories/bookingRepository';
-import { AppError, type BookingRecord, type BookingWithEvent, type EventRecord } from '../types/domain';
+import { BookingRepository } from '../repositories/bookingRepository.js';
+import { AppError, type BookingRecord, type BookingWithEvent, type EventRecord } from '../types/domain.js';
 
 export class BookingService {
   constructor(private readonly bookingRepository: BookingRepository) {}

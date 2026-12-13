@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import { createApp } from '../src/server/app';
-import { createPostgresDatabase } from '../src/server/db/postgresDatabase';
+import { createApp } from '../src/server/app.js';
+import { createPostgresDatabase } from '../src/server/db/postgresDatabase.js';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be configured for the Vercel deployment.');

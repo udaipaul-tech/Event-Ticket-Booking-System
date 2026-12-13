@@ -1,5 +1,5 @@
-import type { AppDatabase, SqlExecutor } from '../db/sqlDatabase';
-import type { EventCategory, EventRecord } from '../types/domain';
+import type { AppDatabase, SqlExecutor } from '../db/sqlDatabase.js';
+import type { EventCategory, EventRecord } from '../types/domain.js';
 
 interface RawEventRow {
   id: number;

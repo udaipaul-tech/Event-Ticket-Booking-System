@@ -1,8 +1,8 @@
 import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
-import { getDemoEvents } from './demoEvents';
-import { adaptSqliteDatabase, type AppDatabase } from './sqlDatabase';
+import { getDemoEvents } from './demoEvents.js';
+import { adaptSqliteDatabase, type AppDatabase } from './sqlDatabase.js';
 
 export interface DatabaseOptions {
   seedDemoEvents?: boolean;
