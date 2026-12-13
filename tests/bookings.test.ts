@@ -3,7 +3,6 @@ import request from 'supertest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import type Database from 'better-sqlite3';
 import { createDatabase } from '../src/server/db/database';
 import { createApp } from '../src/server/app';
 
@@ -17,7 +16,7 @@ function pastIso(days: number): string {
 
 describe('Bookings & Cancellation Business Rules API', () => {
   let tmpDir: string;
-  let db: Database.Database;
+  let db: ReturnType<typeof createDatabase>;
   let app: ReturnType<typeof createApp>;
   let adminToken: string;
   let userOneToken: string;

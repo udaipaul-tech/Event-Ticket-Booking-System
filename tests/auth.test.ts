@@ -3,14 +3,13 @@ import request from 'supertest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import type Database from 'better-sqlite3';
 import { createDatabase } from '../src/server/db/database';
 import { createApp } from '../src/server/app';
 
 describe('Authentication & Admin Bootstrap API', () => {
   let tmpDir: string;
   let dbPath: string;
-  let db: Database.Database;
+  let db: ReturnType<typeof createDatabase>;
   let app: ReturnType<typeof createApp>;
 
   beforeEach(() => {
